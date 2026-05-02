@@ -1,0 +1,581 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>Shift Calculator</title>
+  <style>
+    /* ── Tokens ── */
+    :root {
+      --yellow: #F5C800;
+      --yellow-dim: #c9a300;
+      --bg: #ffffff;
+      --surface: #f4f4f4;
+      --border: #e0e0e0;
+      --text: #111111;
+      --text-muted: #666666;
+      --input-bg: #ffffff;
+      --shadow: 0 2px 16px rgba(0,0,0,0.08);
+      --radius: 14px;
+      --transition: 0.22s ease;
+    }
+    [data-theme="dark"] {
+      --bg: #0f0f0f;
+      --surface: #1a1a1a;
+      --border: #2e2e2e;
+      --text: #f0f0f0;
+      --text-muted: #888888;
+      --input-bg: #222222;
+      --shadow: 0 2px 24px rgba(0,0,0,0.4);
+    }
+
+    /* ── Reset ── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { -webkit-text-size-adjust: 100%; }
+    body {
+      font-family: 'Georgia', 'Times New Roman', serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 16px 40px;
+      transition: background var(--transition), color var(--transition);
+    }
+
+    /* ── Layout ── */
+    .wrapper {
+      width: 100%;
+      max-width: 420px;
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      margin-bottom: 32px;
+    }
+    .logo-block { display: flex; flex-direction: column; gap: 4px; }
+    .logo-mark {
+      font-size: 11px;
+      font-family: 'Courier New', monospace;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--yellow);
+    }
+    h1 {
+      font-size: clamp(26px, 6vw, 34px);
+      font-weight: 400;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+    h1 em {
+      font-style: italic;
+      color: var(--yellow);
+    }
+
+    /* ── Theme toggle ── */
+    .theme-btn {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: 50%;
+      width: 40px;
+      height: 40px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: background var(--transition), border-color var(--transition), transform 0.15s;
+      flex-shrink: 0;
+      margin-top: 4px;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .theme-btn:active { transform: scale(0.9); }
+    .theme-btn svg { width: 18px; height: 18px; fill: var(--text); transition: fill var(--transition); }
+
+    /* ── Card ── */
+    .card {
+      background: var(--surface);
+      border: 1.5px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px 24px;
+      box-shadow: var(--shadow);
+      transition: background var(--transition), border-color var(--transition), box-shadow var(--transition);
+    }
+
+    /* ── Field groups ── */
+    .fields { display: flex; flex-direction: column; gap: 20px; }
+    .field-group { display: flex; flex-direction: column; gap: 8px; }
+    .field-group label {
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      transition: color var(--transition);
+    }
+    .field-group label span {
+      display: inline-block;
+      background: var(--yellow);
+      color: #000;
+      padding: 1px 6px;
+      border-radius: 4px;
+      margin-right: 6px;
+      font-size: 9px;
+    }
+
+    /* ── Inputs ── */
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .input-wrap { display: flex; flex-direction: column; gap: 4px; }
+    .input-sub-label {
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding-left: 2px;
+    }
+
+    input[type="date"],
+    input[type="time"] {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-family: 'Courier New', monospace;
+      font-size: 15px;
+      padding: 12px 12px;
+      outline: none;
+      -webkit-appearance: none;
+      appearance: none;
+      transition: border-color 0.15s, background var(--transition), color var(--transition);
+      /* iOS fix: ensure tap area */
+      min-height: 48px;
+    }
+    input[type="date"]:focus,
+    input[type="time"]:focus {
+      border-color: var(--yellow);
+    }
+    input[type="date"].error,
+    input[type="time"].error {
+      border-color: #e84343;
+    }
+
+    /* ── Divider ── */
+    .divider {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin: 4px 0;
+    }
+    .divider-line { flex: 1; height: 1px; background: var(--border); }
+    .divider-text {
+      font-family: 'Courier New', monospace;
+      font-size: 9px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    /* ── Error message ── */
+    .error-msg {
+      font-family: 'Courier New', monospace;
+      font-size: 12px;
+      color: #e84343;
+      min-height: 18px;
+      padding-left: 2px;
+      opacity: 0;
+      transform: translateY(-4px);
+      transition: opacity 0.2s, transform 0.2s;
+    }
+    .error-msg.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    /* ── Calculate button ── */
+    .calc-btn {
+      width: 100%;
+      background: var(--yellow);
+      color: #000;
+      border: none;
+      border-radius: 10px;
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      padding: 16px;
+      cursor: pointer;
+      margin-top: 24px;
+      min-height: 52px;
+      -webkit-tap-highlight-color: transparent;
+      transition: background 0.15s, transform 0.12s, opacity 0.15s;
+    }
+    .calc-btn:active {
+      background: var(--yellow-dim);
+      transform: scale(0.98);
+    }
+
+    /* ── Result ── */
+    .result-block {
+      margin-top: 20px;
+      border-top: 1.5px solid var(--border);
+      padding-top: 20px;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      animation: fadeUp 0.3s ease both;
+    }
+    .result-block.visible { display: flex; }
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    .result-label {
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .result-value {
+      font-size: clamp(38px, 10vw, 54px);
+      font-weight: 400;
+      font-style: italic;
+      letter-spacing: -0.04em;
+      line-height: 1;
+      color: var(--text);
+    }
+    .result-value .unit {
+      font-size: 0.38em;
+      font-style: normal;
+      font-family: 'Courier New', monospace;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      vertical-align: middle;
+      margin-left: 2px;
+    }
+
+    .result-detail {
+      font-family: 'Courier New', monospace;
+      font-size: 11px;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      padding: 10px 12px;
+      background: var(--bg);
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      transition: background var(--transition), border-color var(--transition);
+    }
+    .result-detail strong {
+      color: var(--yellow);
+      font-weight: 700;
+    }
+
+    /* ── Overnight badge ── */
+    .overnight-badge {
+      display: none;
+      align-items: center;
+      gap: 6px;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: #000;
+      background: var(--yellow);
+      border-radius: 6px;
+      padding: 5px 10px;
+      width: fit-content;
+    }
+    .overnight-badge.visible { display: flex; }
+    .overnight-badge::before { content: '↺'; font-size: 12px; }
+
+    /* ── Footer ── */
+    footer {
+      margin-top: 32px;
+      font-family: 'Courier New', monospace;
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      color: var(--text-muted);
+      text-align: center;
+      opacity: 0.5;
+    }
+  </style>
+</head>
+<body>
+
+<div class="wrapper">
+  <header>
+    <div class="logo-block">
+      <div class="logo-mark">&#x25A0; Shift Tool</div>
+      <h1>Duration<br><em>Calculator</em></h1>
+    </div>
+    <button class="theme-btn" id="themeBtn" aria-label="Toggle dark mode">
+      <svg id="themeIcon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+        <!-- Moon icon (shown in light mode) -->
+        <path d="M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z"/>
+      </svg>
+    </button>
+  </header>
+
+  <div class="card">
+    <div class="fields">
+
+      <!-- START -->
+      <div class="field-group">
+        <label><span>A</span>Shift Start</label>
+        <div class="input-row">
+          <div class="input-wrap">
+            <div class="input-sub-label">Date</div>
+            <input type="date" id="startDate" />
+          </div>
+          <div class="input-wrap">
+            <div class="input-sub-label">Time</div>
+            <input type="time" id="startTime" />
+          </div>
+        </div>
+      </div>
+
+      <div class="divider">
+        <div class="divider-line"></div>
+        <div class="divider-text">to</div>
+        <div class="divider-line"></div>
+      </div>
+
+      <!-- END -->
+      <div class="field-group">
+        <label><span>B</span>Shift End</label>
+        <div class="input-row">
+          <div class="input-wrap">
+            <div class="input-sub-label">Date</div>
+            <input type="date" id="endDate" />
+          </div>
+          <div class="input-wrap">
+            <div class="input-sub-label">Time</div>
+            <input type="time" id="endTime" />
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="error-msg" id="errorMsg" role="alert" aria-live="polite"></div>
+
+    <button class="calc-btn" id="calcBtn">Calculate Duration</button>
+
+    <!-- Result -->
+    <div class="result-block" id="resultBlock">
+      <div class="result-label">Total Duration</div>
+      <div class="result-value" id="resultValue">
+        <!-- filled by JS -->
+      </div>
+      <div class="overnight-badge" id="overnightBadge">Overnight shift</div>
+      <div class="result-detail" id="resultDetail"></div>
+    </div>
+  </div>
+
+  <footer>No data stored &nbsp;·&nbsp; Works offline</footer>
+</div>
+
+<script>
+  /* ────────────────────────────────────────
+     Theme toggle
+  ──────────────────────────────────────── */
+  const html = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+  const themeIcon = document.getElementById('themeIcon');
+
+  const MOON_PATH = 'M21 12.79A9 9 0 1111.21 3a7 7 0 109.79 9.79z';
+  const SUN_PATH  = 'M12 4.5V3m0 18v-1.5m7.5-7.5H21M3 12h1.5m14.56-6.56L17.95 6.55M6.05 17.45l-1.11 1.11M18.06 17.45l1.11 1.11M5.94 6.55 4.83 5.44M12 8a4 4 0 100 8 4 4 0 000-8z';
+
+  function applyTheme(dark) {
+    html.setAttribute('data-theme', dark ? 'dark' : 'light');
+    themeIcon.innerHTML = dark
+      ? '<path d="' + SUN_PATH + '" stroke="currentColor" stroke-width="1.5" fill="none"/>'
+      : '<path d="' + MOON_PATH + '"/>';
+  }
+
+  // Detect system preference
+  let isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  applyTheme(isDark);
+
+  themeBtn.addEventListener('click', function() {
+    isDark = !isDark;
+    applyTheme(isDark);
+  });
+
+  /* ────────────────────────────────────────
+     Pre-fill today's date in both fields
+  ──────────────────────────────────────── */
+  function toDateInputValue(d) {
+    // Returns YYYY-MM-DD in local time (not UTC)
+    var y = d.getFullYear();
+    var m = String(d.getMonth() + 1).padStart(2, '0');
+    var day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  var today = new Date();
+  document.getElementById('startDate').value = toDateInputValue(today);
+  document.getElementById('endDate').value   = toDateInputValue(today);
+
+  /* ────────────────────────────────────────
+     Calculation
+  ──────────────────────────────────────── */
+  var calcBtn     = document.getElementById('calcBtn');
+  var errorMsg    = document.getElementById('errorMsg');
+  var resultBlock = document.getElementById('resultBlock');
+  var resultValue = document.getElementById('resultValue');
+  var resultDetail = document.getElementById('resultDetail');
+  var overnightBadge = document.getElementById('overnightBadge');
+
+  var inputs = [
+    document.getElementById('startDate'),
+    document.getElementById('startTime'),
+    document.getElementById('endDate'),
+    document.getElementById('endTime')
+  ];
+
+  function showError(msg) {
+    errorMsg.textContent = msg;
+    errorMsg.classList.add('visible');
+    resultBlock.classList.remove('visible');
+  }
+
+  function clearError() {
+    errorMsg.textContent = '';
+    errorMsg.classList.remove('visible');
+    inputs.forEach(function(el) { el.classList.remove('error'); });
+  }
+
+  function markError(ids) {
+    ids.forEach(function(id) {
+      var el = document.getElementById(id);
+      if (el) el.classList.add('error');
+    });
+  }
+
+  function parseLocal(dateStr, timeStr) {
+    // dateStr: YYYY-MM-DD, timeStr: HH:MM
+    // Parse as local time to avoid timezone issues on iOS
+    var parts = dateStr.split('-');
+    var timeParts = timeStr.split(':');
+    return new Date(
+      parseInt(parts[0], 10),
+      parseInt(parts[1], 10) - 1,
+      parseInt(parts[2], 10),
+      parseInt(timeParts[0], 10),
+      parseInt(timeParts[1], 10),
+      0, 0
+    );
+  }
+
+  function formatTime12(date) {
+    var h = date.getHours();
+    var m = String(date.getMinutes()).padStart(2, '0');
+    var ampm = h >= 12 ? 'PM' : 'AM';
+    h = h % 12 || 12;
+    return h + ':' + m + ' ' + ampm;
+  }
+
+  function formatDateShort(date) {
+    var months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return months[date.getMonth()] + ' ' + date.getDate();
+  }
+
+  calcBtn.addEventListener('click', function() {
+    clearError();
+
+    var startDateVal = document.getElementById('startDate').value;
+    var startTimeVal = document.getElementById('startTime').value;
+    var endDateVal   = document.getElementById('endDate').value;
+    var endTimeVal   = document.getElementById('endTime').value;
+
+    // Validation
+    var missing = [];
+    if (!startDateVal) missing.push('startDate');
+    if (!startTimeVal) missing.push('startTime');
+    if (!endDateVal)   missing.push('endDate');
+    if (!endTimeVal)   missing.push('endTime');
+
+    if (missing.length > 0) {
+      markError(missing);
+      showError('Please fill in all fields before calculating.');
+      return;
+    }
+
+    var start = parseLocal(startDateVal, startTimeVal);
+    var end   = parseLocal(endDateVal,   endTimeVal);
+
+    // Auto-adjust: if end <= start, treat end as next day
+    var autoAdjusted = false;
+    if (end <= start) {
+      end = new Date(end.getTime() + 24 * 60 * 60 * 1000);
+      autoAdjusted = true;
+    }
+
+    var diffMs      = end - start;
+    var totalMins   = Math.floor(diffMs / 60000);
+    var hours       = Math.floor(totalMins / 60);
+    var minutes     = totalMins % 60;
+    var days        = Math.floor(hours / 24);
+    var remHours    = hours % 24;
+
+    // Build display
+    var hoursStr   = String(hours);
+    var minutesStr = String(minutes).padStart(2, '0');
+
+    resultValue.innerHTML =
+      hoursStr + '<span class="unit">h</span> ' +
+      minutesStr + '<span class="unit">m</span>';
+
+    // Overnight / multi-day
+    var isOvernight = autoAdjusted || (end.getDate() !== start.getDate());
+    overnightBadge.classList.toggle('visible', isOvernight);
+
+    // Detail line
+    var startLabel = formatDateShort(start) + ', ' + formatTime12(start);
+    var endLabel   = formatDateShort(end)   + ', ' + formatTime12(end);
+    var detailText = '<strong>' + startLabel + '</strong> → <strong>' + endLabel + '</strong>';
+
+    if (days > 0) {
+      detailText += '<br>' + days + 'd ' + remHours + 'h ' + minutes + 'm total';
+    }
+    if (autoAdjusted) {
+      detailText += '<br>↺ End time advanced to next day';
+    }
+
+    resultDetail.innerHTML = detailText;
+    resultBlock.classList.add('visible');
+  });
+
+  /* ── Allow Enter key to trigger calculate ── */
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Enter') calcBtn.click();
+  });
+</script>
+</body>
+</html>
